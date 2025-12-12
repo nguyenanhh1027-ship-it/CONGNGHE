@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ôn tập Công nghệ - Cuối kì I (20 Câu)</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #eef2f3; margin: 0; padding: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .container { width: 100%; max-width: 700px; background: white; padding: 30px; border-radius: 15px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); margin: 20px; }
+        h1 { text-align: center; color: #2c3e50; font-size: 24px; margin-bottom: 10px; }
+        .progress-bar { width: 100%; background-color: #e0e0e0; height: 10px; border-radius: 5px; margin-bottom: 20px; overflow: hidden; }
+        .progress-fill { height: 100%; background-color: #3498db; width: 0%; transition: width 0.3s ease; }
+        .question-box { display: none; animation: fadeIn 0.4s; }
+        .question-box.active { display: block; }
+        .question-text { font-size: 18px; font-weight: 600; color: #34495e; margin-bottom: 20px; line-height: 1.4; }
+        .options { display: flex; flex-direction: column; gap: 10px; }
+        .option-label { padding: 12px 15px; background: #f8f9fa; border: 2px solid #e9ecef; border-radius: 8px; cursor: pointer; transition: all 0.2s; position: relative; }
+        .option-label:hover { background: #e2e6ea; border-color: #adb5bd; }
+        .option-label input { margin-right: 10px; transform: scale(1.2); }
+        /* Style cho trạng thái đã chọn */
+        input[type="radio"]:checked + span { font-weight: bold; color: #2980b9; }
+        .option-label:has(input:checked) { border-color: #3498db; background-color: #ebf5fb; }
+        
+        .nav-buttons { display: flex; justify-content: space-between; margin-top: 25px; }
+        button { padding: 10px 25px; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; transition: 0.3s; font-weight: bold; }
+        .btn-next { background-color: #3498db; color: white; }
+        .btn-next:hover { background-color: #2980b9; }
+        .btn-prev { background-color: #95a5a6; color: white; }
+        .btn-prev:hover { background-color: #7f8c8d; }
+        .btn-submit { background-color: #e67e22; color: white; }
+        
+        /* Màn hình kết quả */
+        .result-screen, .start-screen { text-align: center; }
+        .score-display { font-size: 3em; font-weight: bold; color: #e74c3c; margin: 20px 0; }
+        input[type="text"] { padding: 12px; width: 70%; font-size: 16px; border: 2px solid #ddd; border-radius: 6px; margin-bottom: 15px; }
+        
+        /* Review Mode */
+        .review-mode .question-box { display: block; border-bottom: 1px dashed #ccc; padding-bottom: 20px; margin-bottom: 20px; }
+        .review-mode .correct-answer { background-color: #d4edda !important; border-color: #c3e6cb !important; color: #155724; }
+        .review-mode .wrong-answer { background-color: #f8d7da !important; border-color: #f5c6cb !important; color: #721c24; }
+        .hidden { display: none !important; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="start-screen" class="start-screen">
+        <h1>BÀI ÔN TẬP CÔNG NGHỆ 5</h1>
+        <p>Số lượng: 20 câu hỏi trắc nghiệm</p>
+        <p>Yêu cầu: Nhập họ và tên để bắt đầu.</p>
+        <input type="text" id="student-name" placeholder="Nhập tên của em vào đây...">
+        <br>
+        <button class="btn-next" onclick="startQuiz()">BẮT ĐẦU LÀM BÀI</button>
+    </div>
+
+    <div id="quiz-area" class="hidden">
+        <div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+        <div id="question-container"></div>
+        
+        <div class="nav-buttons">
+            <button class="btn-prev" id="btn-prev" onclick="changeQuestion(-1)">Quay lại</button>
+            <button class="btn-next" id="btn-next" onclick="changeQuestion(1)">Tiếp theo</button>
+            <button class="btn-submit hidden" id="btn-submit" onclick="finishQuiz()">Nộp bài</button>
+        </div>
+    </div>
+
+    <div id="result-screen" class="hidden result-screen">
+        <h2>Kết quả của: <span id="final-name"></span></h2>
+        <div class="score-display"><span id="score">0</span>/20</div>
+        <p id="message"></p>
+        <button class="btn-next" style="background-color: #27ae60;" onclick="reviewQuiz()">Xem lại chi tiết bài làm</button>
+        <button class="btn-prev" onclick="location.reload()">Làm lại từ đầu</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        { q: "Câu 1: Vai trò chính của các sản phẩm công nghệ đối với đời sống con người là gì?", a: ["Chỉ để trang trí nhà cửa.", "Tăng năng suất lao động và cải thiện chất lượng cuộc sống.", "Làm con người bận rộn hơn.", "Giảm khả năng tư duy của con người."], c: 1 },
+        { q: "Câu 2: Đâu là một trong những mặt trái khi sử dụng công nghệ?", a: ["Giúp con người giao tiếp tốt hơn.", "Làm cho con người bị lệ thuộc vào công nghệ.", "Tăng cường sức khỏe thể chất.", "Bảo vệ thông tin cá nhân tuyệt đối."], c: 1 },
+        { q: "Câu 3: Việc sử dụng công nghệ quá mức có thể gây ra hậu quả gì về sức khỏe?", a: ["Cải thiện thị lực.", "Tăng cường cơ bắp.", "Ảnh hưởng xấu đến sức khỏe (mắt, cột sống...).", "Giúp ngủ ngon hơn."], c: 2 },
+        { q: "Câu 4: Nguy cơ nào sau đây dễ xảy ra khi sử dụng công nghệ không an toàn?", a: ["Bị đánh cắp thông tin cá nhân cho mục đích xấu.", "Được tặng quà miễn phí.", "Tăng tốc độ mạng internet.", "Máy tính tự động sửa lỗi."], c: 0 },
+        { q: "Câu 5: Sáng chế có vai trò gì?", a: ["Sao chép y nguyên sản phẩm cũ.", "Góp phần tạo ra sản phẩm mới, cải tiến sản phẩm.", "Làm giảm sự phát triển của công nghệ.", "Làm tăng giá thành sản phẩm."], c: 1 },
+        { q: "Câu 6: Ai là người phát minh ra Động cơ hơi nước?", a: ["Thomas Edison", "James Watt", "Alexander G.Bell", "Karl Benz"], c: 1 },
+        { q: "Câu 7: Thomas Edison nổi tiếng với phát minh nào dưới đây?", a: ["Điện thoại", "Ô tô", "Bóng đèn sợi đốt", "Máy vi tính"], c: 2 },
+        { q: "Câu 8: Bóng đèn sợi đốt được phát minh vào năm nào?", a: ["1879", "1979", "1789", "1897"], c: 0 },
+        { q: "Câu 9: Ai là người phát minh ra chiếc điện thoại đầu tiên?", a: ["Karl Benz", "James Watt", "Alexander G.Bell", "Thomas Edison"], c: 2 },
+        { q: "Câu 10: Karl Benz được biết đến với sáng chế nào?", a: ["Động cơ hơi nước", "Máy bay", "Ô tô (động cơ đốt trong)", "Tàu hỏa"], c: 2 },
+        { q: "Câu 11: Đức tính nào sau đây CẦN THIẾT nhất để trở thành một nhà sáng chế?", a: ["Nóng vội", "Kiên trì và không ngại thất bại", "Dễ nản chí", "Thích sự an toàn"], c: 1 },
+        { q: "Câu 12: Để có những sáng chế mới, con người cần có đức tính gì?", a: ["Lười suy nghĩ", "Tò mò khoa học và sáng tạo", "Sao chép người khác", "Thỏa mãn với hiện tại"], c: 1 },
+        { q: "Câu 13: Bước ĐẦU TIÊN trong quy trình thiết kế kĩ thuật là gì?", a: ["Làm sản phẩm mẫu", "Vẽ phác thảo sản phẩm", "Hình thành ý tưởng về sản phẩm", "Đánh giá sản phẩm"], c: 2 },
+        { q: "Câu 14: Sau khi hình thành ý tưởng, bước tiếp theo người thiết kế cần làm là gì?", a: ["Bán sản phẩm ngay", "Vẽ phác thảo sản phẩm và lựa chọn vật liệu, dụng cụ", "Đánh giá sản phẩm", "Vứt bỏ ý tưởng"], c: 1 },
+        { q: "Câu 15: Bước CUỐI CÙNG để hoàn thiện một sản phẩm thiết kế là gì?", a: ["Làm sản phẩm mẫu", "Đánh giá và hoàn thiện sản phẩm", "Vẽ phác thảo", "Mua nguyên vật liệu"], c: 1 },
+        { q: "Câu 16: Số điện thoại 114 dùng để gọi dịch vụ khẩn cấp nào?", a: ["Cứu thương", "Cảnh sát", "Cứu hỏa", "Tìm kiếm cứu nạn"], c: 2 },
+        { q: "Câu 17: Khi thấy có người bị tai nạn cần cấp cứu y tế, em gọi số nào?", a: ["113", "114", "115", "111"], c: 2 },
+        { q: "Câu 18: Số 111 là tổng đài điện thoại quốc gia về vấn đề gì?", a: ["Bảo vệ trẻ em", "An ninh trật tự", "Cứu hỏa", "Y tế"], c: 0 },
+        { q: "Câu 19: Đâu là hành động KHÔNG an toàn khi sử dụng điện thoại?", a: ["Sử dụng khi cần thiết", "Vừa sạc pin vừa sử dụng", "Nói chuyện lịch sự", "Bảo mật mật khẩu"], c: 1 },
+        { q: "Câu 20: Khi giao tiếp qua điện thoại, em cần tuân thủ quy tắc nào?", a: ["Nói to, la hét", "Bất ngờ cúp máy không chào", "Chào hỏi, xưng danh, thái độ thân thiện, lịch sự", "Không cần xưng tên"], c: 2 }
+    ];
+
+    let currentIdx = 0;
+
+    function startQuiz() {
+        const name = document.getElementById('student-name').value;
+        if (!name.trim()) return alert("Vui lòng nhập tên của em!");
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('quiz-area').classList.remove('hidden');
+        document.getElementById('final-name').innerText = name;
+        renderQuestions();
+        showQuestion(0);
+    }
+
+    function renderQuestions() {
+        const container = document.getElementById('question-container');
+        container.innerHTML = questions.map((q, idx) => `
+            <div class="question-box" id="q-box-${idx}">
+                <div class="question-text">${q.q}</div>
+                <div class="options">
+                    ${q.a.map((opt, i) => `
+                        <label class="option-label">
+                            <input type="radio" name="q${idx}" value="${i}" onclick="selectOption(${idx}, ${i})">
+                            <span>${opt}</span>
+                        </label>
+                    `).join('')}
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function showQuestion(idx) {
+        document.querySelectorAll('.question-box').forEach(box => box.classList.remove('active'));
+        document.getElementById(`q-box-${idx}`).classList.add('active');
+        
+        // Cập nhật thanh tiến độ
+        const percent = ((idx + 1) / questions.length) * 100;
+        document.getElementById('progress').style.width = `${percent}%`;
+
+        // Ẩn hiện nút
+        document.getElementById('btn-prev').style.visibility = idx === 0 ? 'hidden' : 'visible';
+        
+        if (idx === questions.length - 1) {
+            document.getElementById('btn-next').classList.add('hidden');
+            document.getElementById('btn-submit').classList.remove('hidden');
+        } else {
+            document.getElementById('btn-next').classList.remove('hidden');
+            document.getElementById('btn-submit').classList.add('hidden');
+        }
+        currentIdx = idx;
+    }
+
+    function changeQuestion(step) {
+        showQuestion(currentIdx + step);
+    }
+
+    function selectOption(qIdx, optIdx) {
+        // Hàm này có thể dùng để lưu trạng thái nếu cần xử lý phức tạp hơn
+    }
+
+    function finishQuiz() {
+        // Kiểm tra xem đã làm hết chưa
+        let notAnswered = 0;
+        questions.forEach((q, i) => {
+            if (!document.querySelector(`input[name="q${i}"]:checked`)) notAnswered++;
+        });
+
+        if (notAnswered > 0) {
+            if (!confirm(`Em còn ${notAnswered} câu chưa làm. Em có chắc muốn nộp bài không?`)) return;
+        }
+
+        let score = 0;
+        questions.forEach((q, i) => {
+            const selected = document.querySelector(`input[name="q${i}"]:checked`);
+            if (selected && parseInt(selected.value) === q.c) score++;
+        });
+
+        document.getElementById('quiz-area').classList.add('hidden');
+        document.getElementById('result-screen').classList.remove('hidden');
+        document.getElementById('score').innerText = score;
+        
+        const msg = document.getElementById('message');
+        if (score === 20) msg.innerText = "Tuyệt vời! Em đã nắm chắc 100% kiến thức.";
+        else if (score >= 15) msg.innerText = "Làm tốt lắm! Em chỉ sai một vài câu thôi.";
+        else msg.innerText = "Em cần ôn lại bài kĩ hơn nhé!";
+    }
+
+    function reviewQuiz() {
+        document.getElementById('result-screen').classList.add('hidden');
+        document.getElementById('quiz-area').classList.remove('hidden');
+        document.getElementById('quiz-area').classList.add('review-mode');
+        
+        // Ẩn các nút điều hướng, hiện danh sách
+        document.querySelector('.nav-buttons').style.display = 'none';
+        document.querySelector('.progress-bar').style.display = 'none';
+        
+        // Hiện tất cả câu hỏi
+        document.querySelectorAll('.question-box').forEach((box, idx) => {
+            box.classList.add('active');
+            const inputs = box.querySelectorAll('input');
+            const userAns = document.querySelector(`input[name="q${idx}"]:checked`);
+            const correctAns = questions[idx].c;
+
+            inputs.forEach((input, i) => {
+                input.disabled = true;
+                const label = input.parentElement;
+                
+                // Tô màu đáp án đúng
+                if (i === correctAns) {
+                    label.classList.add('correct-answer');
+                    label.innerHTML += " ✅";
+                }
+                // Tô màu đáp án sai người dùng chọn
+                if (userAns && parseInt(userAns.value) === i && i !== correctAns) {
+                    label.classList.add('wrong-answer');
+                    label.innerHTML += " ❌";
+                }
+            });
+        });
+        
+        // Cuộn lên đầu
+        window.scrollTo(0, 0);
+    }
+</script>
+
+</body>
+</html>
